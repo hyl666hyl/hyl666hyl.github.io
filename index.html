@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS 起源天梯 · Counter-Strike: Source 单机天梯记录器</title>
+<meta name="description" content="CS 起源天梯是一个给 Counter-Strike: Source 单机打 bot 用的本地天梯工具：打完自动读日志算分，9 档段位、60 天一季、六轴雷达、皮肤一键开关，纯本地不联网。">
+<link rel="canonical" href="https://hyl666hyl.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CS 起源天梯 · Counter-Strike: Source 单机天梯记录器">
+<meta property="og:description" content="打完自动读日志算分，9 档段位、60 天一季、六轴数据雷达、皮肤一键开关。纯本地不联网，免安装解压即用。">
+<meta property="og:url" content="https://hyl666hyl.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --bg:#070A10; --bg2:#0C111B; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.09);
+  --txt:#E8ECF4; --dim:#95A0B4; --mute:#5F6B80;
+  --green:#40D68A; --blue:#6FA8FF; --gold:#F2C14E; --red:#FF7A5C;
+  --sans:"Microsoft YaHei UI","PingFang SC","Hiragino Sans GB","Noto Sans SC",-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt); font-family:var(--sans);
+  -webkit-font-smoothing:antialiased; line-height:1.65; overflow-x:hidden;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(64,214,138,.16), transparent 62%),
+    radial-gradient(760px 480px at 92% 4%, rgba(111,168,255,.14), transparent 60%),
+    radial-gradient(700px 500px at 50% 108%, rgba(242,193,78,.07), transparent 62%);
+}
+.wrap{position:relative; z-index:1; max-width:1120px; margin:0 auto; padding:0 24px}
+
+header{
+  position:sticky; top:0; z-index:20; backdrop-filter:blur(14px);
+  background:rgba(7,10,16,.72); border-bottom:1px solid var(--line);
+}
+.nav{display:flex; align-items:center; gap:14px; height:64px}
+.logo{display:flex; align-items:baseline; gap:9px; font-weight:800; letter-spacing:.5px; font-size:17px}
+.logo b{color:var(--green); font-size:12px; letter-spacing:2px; font-weight:800; opacity:.85}
+.nav-links{display:flex; gap:22px; margin-left:auto; font-size:14px}
+.nav-links a{color:var(--dim); text-decoration:none; transition:color .18s}
+.nav-links a:hover{color:var(--txt)}
+.nav .ver{
+  font-family:var(--mono); font-size:12px; color:var(--mute);
+  border:1px solid var(--line); border-radius:999px; padding:3px 10px;
+}
+@media(max-width:720px){ .nav-links{display:none} }
+
+.btn{
+  display:inline-flex; align-items:center; gap:9px; text-decoration:none;
+  font-weight:700; border-radius:14px; transition:transform .16s, box-shadow .22s, background .18s;
+}
+.btn-main{
+  background:linear-gradient(180deg,#4FE39A,#2FC57C); color:#062015;
+  padding:15px 26px; font-size:16px;
+  box-shadow:0 12px 34px -12px rgba(64,214,138,.75), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.btn-main:hover{transform:translateY(-2px); box-shadow:0 18px 40px -12px rgba(64,214,138,.9), inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-ghost{
+  border:1px solid var(--line); color:var(--txt); padding:14px 22px; font-size:15px;
+  background:rgba(255,255,255,.03);
+}
+.btn-ghost:hover{background:rgba(255,255,255,.07); transform:translateY(-1px)}
+
+.hero{padding:76px 0 40px}
+.tag{
+  display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--green);
+  border:1px solid rgba(64,214,138,.32); background:rgba(64,214,138,.08);
+  border-radius:999px; padding:5px 13px; font-weight:700; letter-spacing:.3px;
+}
+.tag i{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green); display:inline-block}
+h1{
+  font-size:clamp(34px,5.4vw,60px); line-height:1.14; margin:22px 0 0;
+  letter-spacing:-1.2px; font-weight:800;
+}
+h1 em{font-style:normal; color:var(--green)}
+.sub{color:var(--dim); font-size:clamp(15px,1.6vw,18px); max-width:660px; margin:20px 0 0}
+.cta{display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:34px 0 0}
+.meta{display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:18px; font-size:13px; color:var(--mute); font-family:var(--mono)}
+.meta span{display:inline-flex; align-items:center; gap:6px}
+.dot{width:4px;height:4px;border-radius:50%;background:var(--mute);display:inline-block}
+
+.stats{
+  display:grid; grid-template-columns:repeat(4,1fr); gap:1px; margin:46px 0 0;
+  background:var(--line); border:1px solid var(--line); border-radius:18px; overflow:hidden;
+}
+.stats div{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)); padding:20px 18px}
+.stats b{display:block; font-family:var(--mono); font-size:26px; color:var(--txt); letter-spacing:-.5px}
+.stats span{font-size:12.5px; color:var(--mute)}
+@media(max-width:680px){ .stats{grid-template-columns:repeat(2,1fr)} }
+
+.shot{
+  margin:54px 0 0; border:1px solid var(--line); border-radius:20px; overflow:hidden;
+  background:var(--bg2); box-shadow:0 40px 90px -50px rgba(0,0,0,.9);
+}
+.shot img{display:block; width:100%; height:auto}
+.shot figcaption{
+  padding:13px 20px; font-size:13px; color:var(--mute); border-top:1px solid var(--line);
+  display:flex; justify-content:space-between; gap:12px; font-family:var(--mono);
+}
+
+section{padding:88px 0 0}
+.eyebrow{font-size:12.5px; letter-spacing:2.4px; color:var(--green); font-weight:800; text-transform:uppercase}
+h2{font-size:clamp(24px,3vw,34px); margin:12px 0 0; letter-spacing:-.6px; font-weight:800}
+.lead{color:var(--dim); max-width:720px; margin:14px 0 0; font-size:15.5px}
+
+.grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:34px}
+@media(max-width:900px){ .grid{grid-template-columns:repeat(2,1fr)} }
+@media(max-width:600px){ .grid{grid-template-columns:1fr} }
+.card{
+  border:1px solid var(--line); border-radius:18px; padding:22px 20px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));
+  transition:transform .18s, border-color .18s;
+}
+.card:hover{transform:translateY(-3px); border-color:rgba(64,214,138,.34)}
+.card .ico{
+  width:38px; height:38px; border-radius:11px; display:grid; place-items:center;
+  background:rgba(64,214,138,.12); color:var(--green); font-size:18px; margin-bottom:14px;
+}
+.card h3{margin:0 0 8px; font-size:16.5px}
+.card p{margin:0; color:var(--dim); font-size:14px}
+
+.rule{
+  margin-top:34px; border:1px solid var(--line); border-radius:18px; overflow:hidden;
+  background:rgba(255,255,255,.02);
+}
+.rule .row{display:grid; grid-template-columns:190px 1fr; gap:18px; padding:16px 20px; border-bottom:1px solid var(--line)}
+.rule .row:last-child{border-bottom:none}
+.rule .k{font-weight:700; font-size:14px; color:var(--txt)}
+.rule .v{font-size:14px; color:var(--dim)}
+.rule .v code{font-family:var(--mono); font-size:13px; color:var(--gold); background:rgba(242,193,78,.09); padding:2px 7px; border-radius:6px}
+@media(max-width:600px){ .rule .row{grid-template-columns:1fr; gap:6px} }
+
+.tiers{display:flex; flex-wrap:wrap; gap:10px; margin-top:30px}
+.tier{
+  flex:1 1 100px; min-width:100px; border-radius:13px; padding:12px 13px;
+  border:1px solid var(--line); background:rgba(255,255,255,.03);
+}
+.tier b{display:block; font-size:14px; margin-bottom:3px}
+.tier span{font-family:var(--mono); font-size:11.5px; color:var(--mute)}
+.t1 b{color:#B07A4E}.t2 b{color:#C7CEDB}.t3 b{color:#F2C14E}.t4 b{color:#58C7C9}
+.t5 b{color:#6FA8FF}.t6 b{color:#B57BFF}.t7 b{color:#FF7A5C}.t8 b{color:#E24874}.t9 b{color:#FFE8BE}
+
+.steps{margin-top:32px; display:grid; gap:14px}
+.step{display:grid; grid-template-columns:44px 1fr; gap:16px; align-items:start;
+  border:1px solid var(--line); border-radius:16px; padding:18px 20px; background:rgba(255,255,255,.025)}
+.step .n{
+  width:30px; height:30px; border-radius:10px; display:grid; place-items:center;
+  font-family:var(--mono); font-weight:700; font-size:14px; color:#062015;
+  background:linear-gradient(180deg,#4FE39A,#2FC57C);
+}
+.step h4{margin:2px 0 5px; font-size:15.5px}
+.step p{margin:0; color:var(--dim); font-size:14px}
+.step code{font-family:var(--mono); font-size:12.5px; color:var(--blue); background:rgba(111,168,255,.1); padding:2px 6px; border-radius:6px}
+
+.faq{margin-top:30px; display:grid; gap:10px}
+details{
+  border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.025); overflow:hidden;
+}
+details summary{
+  cursor:pointer; padding:16px 20px; font-weight:700; font-size:15px; list-style:none;
+  display:flex; justify-content:space-between; gap:12px; align-items:center;
+}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+"; color:var(--green); font-family:var(--mono); font-size:18px}
+details[open] summary::after{content:"–"}
+details .body{padding:0 20px 18px; color:var(--dim); font-size:14px}
+
+footer{margin-top:96px; border-top:1px solid var(--line); padding:34px 0 56px; color:var(--mute); font-size:13px}
+footer .fw{display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo">CS 起源 · 天梯 <b>CSS LADDER</b></div>
+    <span class="ver">V1.0</span>
+    <nav class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#shots">界面</a>
+      <a href="#rules">计分</a>
+      <a href="#install">安装</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero" style="padding-top:64px">
+    <span class="tag"><i></i>Windows · PowerShell · 纯本地运行</span>
+    <h1>把每一局 CS:S<br>都算进<em>天梯</em>里。</h1>
+    <p class="sub">
+      CS 起源天梯是给 Counter-Strike: Source 单机打 bot 用的记分启动器。
+      开局前它帮你配好地图和 bot，打完自动读日志算分，九档段位、六十天一季、六轴数据雷达，
+      连皮肤都能一键开关。不联网、不注入、不碰游戏本体。
+    </p>
+    <div class="cta">
+      <a class="btn btn-main" href="./CS起源天梯_v1.0.zip" download>↓ 下载 V1.0（2.9 MB）</a>
+      <a class="btn btn-ghost" href="#shots">先看界面</a>
+    </div>
+    <div class="meta">
+      <span>Windows 10 / 11</span><span class="dot"></span>
+      <span>PowerShell 7 或 5.1</span><span class="dot"></span>
+      <span>免安装 · 解压即用</span><span class="dot"></span>
+      <span>不需要 Python</span>
+    </div>
+
+    <div class="stats">
+      <div><b>9</b><span>段位（青铜 → 神话传说）</span></div>
+      <div><b>60</b><span>天一个赛季，季末软重置</span></div>
+      <div><b>6</b><span>轴数据雷达，本季 / 生涯切换</span></div>
+      <div><b>0</b><span>联网请求，战绩只存本地</span></div>
+    </div>
+  </section>
+
+  <section id="shots">
+    <div class="eyebrow">Interface</div>
+    <h2>它长这样</h2>
+    <p class="lead">三栏布局：左边是你的段位、胜率和最近对局，中间是数据雷达和赛季卡片，右边是开局设置。</p>
+
+    <figure class="shot">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BcQFbW4mco6zYsxHqZRciFf6n0b" alt="CS 起源天梯主界面">
+      <figcaption><span>主界面 · 段位 / 胜率 / 最近对局 / 数据雷达 / 赛季卡</span><span>2280 × 1200</span></figcaption>
+    </figure>
+
+    <figure class="shot">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VGaxbPU3joZcoDxMlqLcKik4nAg" alt="皮肤管理面板">
+      <figcaption><span>皮肤管理 · 枪皮 / 地面模型 / 蝴蝶刀 / 爪刀 一键开关</span><span>互斥保护</span></figcaption>
+    </figure>
+
+    <figure class="shot">
+      <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AV9nbFzNRo2k4FxDIxucSdDLn4c" alt="九档段位总览">
+      <figcaption><span>段位总览 · 九档一览，当前段位高亮</span><span>0 – 2650+</span></figcaption>
+    </figure>
+  </section>
+
+  <section id="features">
+    <div class="eyebrow">Features</div>
+    <h2>该有的都有</h2>
+    <p class="lead">一个记分工具最怕两件事：忘了结算、算错了。这两件都处理掉了。</p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="ico">◎</div>
+        <h3>打完自动结算</h3>
+        <p>盯着日志文件和游戏进程，游戏退出 3 秒后自动算这一局，不用手动点。也保留了「结算分数」做强制重扫。</p>
+      </div>
+      <div class="card">
+        <div class="ico">▲</div>
+        <h3>九档段位</h3>
+        <p>青铜到神话传说，起始 1000 分。升段时有一段全屏动画，段位徽章会跟着换色。</p>
+      </div>
+      <div class="card">
+        <div class="ico">◷</div>
+        <h3>赛季与历史</h3>
+        <p>每 60 天一季，季末按 <code style="font-family:var(--mono);color:var(--gold)">1000 + 分差×0.4</code> 软重置。往季战绩归档，随时翻。</p>
+      </div>
+      <div class="card">
+        <div class="ico">◈</div>
+        <h3>六轴数据雷达</h3>
+        <p>胜率、K/D、场均击杀、生存、MVP 率、场均上分六个维度，默认看本季，点一下切生涯。</p>
+      </div>
+      <div class="card">
+        <div class="ico">✦</div>
+        <h3>MVP 判定按人算</h3>
+        <p>队内击杀第一或全场第一就是 MVP。bot 同名不再被合并成一个人，不会再算错。</p>
+      </div>
+      <div class="card">
+        <div class="ico">⚙</div>
+        <h3>皮肤一键切换</h3>
+        <p>枪皮、地面模型、两把刀各自独立开关，两把刀互斥会自动处理，只搬 custom 目录里的文件。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <div class="eyebrow">Scoring</div>
+    <h2>分数怎么来的</h2>
+    <p class="lead">没有隐藏系数，规则全在下面。想改也可以，都是脚本里的常量。</p>
+
+    <div class="rule">
+      <div class="row"><div class="k">胜局基础分</div><div class="v"><code>25 × (0.72 + 0.66 × 比分差) × 难度系数</code>，比分越悬殊拿得越多，bot 越难系数越高</div></div>
+      <div class="row"><div class="k">负局</div><div class="v">同公式取负，但附加分照加；K/D 高于 1.5 时净扣减 ×0.8，输得漂亮少掉一点</div></div>
+      <div class="row"><div class="k">MVP</div><div class="v">+5 分。队内击杀第一或全场击杀第一，并列也算</div></div>
+      <div class="row"><div class="k">击杀硬加分</div><div class="v">单局 21–29 杀 +10，30 杀及以上 +20，两档不叠加</div></div>
+      <div class="row"><div class="k">连杀加分</div><div class="v">同一回合连杀 2 / 3 / 4 / 5+ 人分别 +2 / +3 / +4 / +5，多回合累加，单局封顶 5</div></div>
+      <div class="row"><div class="k">K/D 附加</div><div class="v">每高 1.0 加 1 分，最多 +5</div></div>
+      <div class="row"><div class="k">平局</div><div class="v">只算附加分，不给基础分</div></div>
+      <div class="row"><div class="k">中途退出</div><div class="v">没有结束标记且已打满 3 回合，固定 −15；不足 3 回合不记账</div></div>
+      <div class="row"><div class="k">分数下限</div><div class="v">总分不会掉到 0 以下</div></div>
+    </div>
+
+    <div class="tiers">
+      <div class="tier t1"><b>青铜</b><span>0 – 899</span></div>
+      <div class="tier t2"><b>白银</b><span>900 – 1099</span></div>
+      <div class="tier t3"><b>黄金</b><span>1100 – 1349</span></div>
+      <div class="tier t4"><b>铂金</b><span>1350 – 1599</span></div>
+      <div class="tier t5"><b>钻石</b><span>1600 – 1849</span></div>
+      <div class="tier t6"><b>大师</b><span>1850 – 2099</span></div>
+      <div class="tier t7"><b>传奇</b><span>2100 – 2349</span></div>
+      <div class="tier t8"><b>不朽传说</b><span>2350 – 2649</span></div>
+      <div class="tier t9"><b>神话传说</b><span>2650+</span></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="eyebrow">Install</div>
+    <h2>三步开打</h2>
+    <p class="lead">不用装框架、不用配置环境变量。解压，双击，开打。</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <div>
+          <h4>解压到任意目录</h4>
+          <p>建议别放 C 盘根目录。Windows 可能提示「已阻止」，右键压缩包 → 属性 → 勾选「解除锁定」再解压即可。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <div>
+          <h4>双击 <code>CS 起源天梯.bat</code></h4>
+          <p>首次运行会自动从 Steam 注册表和 <code>libraryfolders.vdf</code> 里找 CS:S 的安装位置。找不到就打开 <code>config.json</code>，把 <code>gameExe</code> 改成你自己的 <code>cstrike.exe</code> 路径。</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <div>
+          <h4>选地图 → 启动游戏</h4>
+          <p>地图、bot 数量、难度、赛制都在右栏。打完一局退出游戏，3 秒后分数自己跳上去。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="eyebrow">FAQ</div>
+    <h2>你可能想问</h2>
+    <div class="faq">
+      <details open>
+        <summary>会不会被封号？</summary>
+        <div class="body">不会。它只做两件事：读 <code>cstrike\logs</code> 下的日志文本，在自己的目录里写 <code>data.json</code> / <code>config.json</code> / 看板 HTML。不注入 DLL、不 Hook 引擎、不改游戏内存，VAC 不会因此触发。</div>
+      </details>
+      <details>
+        <summary>需要装 Python 或 .NET SDK 吗？</summary>
+        <div class="body">不需要。整个程序是一个 PowerShell 脚本加 WinForms 界面，Windows 自带 PowerShell 就能跑，界面不依赖任何第三方库。</div>
+      </details>
+      <details>
+        <summary>能用在自己开的服务器 / 联机局里吗？</summary>
+        <div class="body">能，只要客户端开了日志（<code>log on</code>）。但如果是带 sv_pure 的服务器，自定义皮肤会被服务端拒绝，那是服务器策略，跟记分无关。</div>
+      </details>
+      <details>
+        <summary>战绩存在哪？换电脑会丢吗？</summary>
+        <div class="body">存在程序目录的 <code>data.json</code> 里，纯 JSON，可以直接拷走。换电脑把整个文件夹带走就完整迁移，连赛季历史都在。</div>
+      </details>
+      <details>
+        <summary>赛制能改吗？</summary>
+        <div class="body">右栏可直接选「先赢 8 / 10 / 13 / 16 局」。计分公式里的系数也都写在 <code>launcher.ps1</code> 顶部附近，想调自己改。</div>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap fw">
+    <span>CS 起源天梯 · V1.0 · 非官方工具，与 Valve 无关，仅用于单机 bot 对局的战绩记录</span>
+    <span style="font-family:var(--mono)">Windows · PowerShell · WinForms</span>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+  a.addEventListener('click', function (e) {
+    var id = a.getAttribute('href');
+    if (id.length < 2) return;
+    var el = document.querySelector(id);
+    if (!el) return;
+    e.preventDefault();
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 72, behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
